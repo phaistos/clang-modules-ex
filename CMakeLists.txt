@@ -5,13 +5,20 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_FLAGS "-stdlib=libc++")
+set(CMAKE_CXX_SCAN_FOR_MODULES ON)
+set(PRE_FLAGS ${CMAKE_CXX_FLAGS} 
+  -std=c++${CMAKE_CXX_STANDARD} 
+  -xc++-module 
+  -Wno-reserved-identifier 
+  -Wno-reserved-module-identifier
+)  
 
+find_file(STD_MODULE_SRC std.cppm /usr/share/libc++/v1) # this path can differ
 find_file(STD_MODULE std.pcm ${CMAKE_BINARY_DIR})
 
 if (NOT STD_MODULE)
-  set(PRE_FLAGS ${CMAKE_CXX_FLAGS} -std=c++${CMAKE_CXX_STANDARD} -xc++-module -Wno-reserved-identifier -Wno-reserved-module-identifier)  
   execute_process(
-      COMMAND ${CMAKE_CXX_COMPILER} ${PRE_FLAGS} --precompile /usr/lib/llvm-20/share/libc++/v1/std.cppm -o ${CMAKE_BINARY_DIR}/std.pcm
+      COMMAND ${CMAKE_CXX_COMPILER} ${PRE_FLAGS} --precompile ${STD_MODULE_SRC} -o ${CMAKE_BINARY_DIR}/std.pcm
       RESULT_VARIABLE STD_PRECOMPILE_RESULT
   )
   if (NOT STD_PRECOMPILE_RESULT EQUAL 0)
@@ -21,4 +28,5 @@ if (NOT STD_MODULE)
 endif()
 
 add_executable(sample1 main.cpp)
-target_compile_options(sample1 PRIVATE -fmodule-file=std=${STD_MODULE})
+target_sources(sample1 PRIVATE FILE_SET CXX_MODULES TYPE CXX_MODULES FILES add.cppm)
+target_compile_options(sample1 PRIVATE -fmodules -fmodule-file=std=${STD_MODULE})
